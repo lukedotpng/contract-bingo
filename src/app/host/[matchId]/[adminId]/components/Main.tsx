@@ -4,7 +4,6 @@ import { api } from "@/../convex/_generated/api";
 import { Doc, Id } from "@/../convex/_generated/dataModel";
 import { ResponseStatus } from "@/lib/globals";
 import { useMutation, useQuery } from "convex/react";
-import BingoBoardPreview from "./BingoBoardPreview";
 import ContractsList from "./ContractsList";
 import TeamsList from "./TeamsList";
 import AddContract from "./AddContract";
@@ -29,7 +28,9 @@ export default function Main({
     const bulkContractMutation = useMutation(
         api.contract.createBulkContractsWithBoard,
     );
-    const removeContractFromBoardMutation = useMutation(api.boardToContract.deleteBoardToContract)
+    const removeContractFromBoardMutation = useMutation(
+        api.boardToContract.deleteBoardToContract,
+    );
 
     const boardSeedMutation = useMutation(api.board.generateNewSeed);
     const startTimeMutation = useMutation(api.match.setStartTime);
@@ -65,6 +66,25 @@ export default function Main({
             : "skip",
     );
 
+    const seededOrderContracts = useMemo(() => {
+        if (
+            board === undefined ||
+            board === ResponseStatus.NOT_FOUND ||
+            matchContracts === undefined
+        ) {
+            return undefined;
+        }
+        const rand = new Rand(board.seed);
+        const orderedContracts: Doc<"contract">[] = [...matchContracts];
+        for (let i = matchContracts.length - 1; i >= 0; i--) {
+            const j = Math.floor(rand.next() * i);
+            const tempContract = orderedContracts[j];
+            orderedContracts[j] = orderedContracts[i];
+            orderedContracts[i] = tempContract;
+        }
+        return orderedContracts;
+    }, [board, matchContracts]);
+
     const [focusedContractIndex, setFocusedContractIndex] = useState(-1);
     function UpdateFocusedContractIndex(newIndex: number) {
         if (newIndex === focusedContractIndex) {
@@ -74,26 +94,12 @@ export default function Main({
     }
 
     const focusedContract = useMemo(() => {
-        if (
-            focusedContractIndex === -1 ||
-            board === undefined ||
-            board === ResponseStatus.NOT_FOUND ||
-            matchContracts === undefined
-        ) {
+        if (seededOrderContracts === undefined) {
             return undefined;
         }
 
-        const rand = new Rand(board.seed);
-        const orderedContracts: Doc<"contract">[] = [...matchContracts];
-        for (let i = matchContracts.length - 1; i >= 0; i--) {
-            const j = Math.floor(rand.next() * i);
-            const tempContract = orderedContracts[j];
-            orderedContracts[j] = orderedContracts[i];
-            orderedContracts[i] = tempContract;
-        }
-
-        return orderedContracts[focusedContractIndex];
-    }, [focusedContractIndex, board, matchContracts]);
+        return seededOrderContracts[focusedContractIndex];
+    }, [focusedContractIndex, seededOrderContracts]);
 
     // Filter submissions to focused contract, show all if no contract focused
     const focusedSubmissions = useMemo(() => {
@@ -112,6 +118,26 @@ export default function Main({
 
         return focusedSubmissions;
     }, [focusedContract, matchContracts, submissions]);
+
+    const contractPositionMap = useMemo(() => {
+        const contractPositionMap = new Map<string, string>();
+        if (
+            seededOrderContracts === undefined ||
+            board === undefined ||
+            board === ResponseStatus.NOT_FOUND
+        ) {
+            return contractPositionMap;
+        }
+
+        for (let i = 0; i < Math.min(25, seededOrderContracts.length); i++) {
+            contractPositionMap.set(
+                seededOrderContracts[i]._id,
+                IndexToPositionString(i, board.boardSize === "4x4" ? 4 : 5),
+            );
+        }
+
+        return contractPositionMap;
+    }, [seededOrderContracts, board]);
 
     function AddSingleContract(contract: Contract) {
         if (board !== ResponseStatus.NOT_FOUND && board !== undefined) {
@@ -150,7 +176,10 @@ export default function Main({
 
     function RemoveContract(contractId: Id<"contract">) {
         if (board !== ResponseStatus.NOT_FOUND && board !== undefined) {
-            removeContractFromBoardMutation({boardId: board._id, contractId: contractId})
+            removeContractFromBoardMutation({
+                boardId: board._id,
+                contractId: contractId,
+            });
         }
     }
 
@@ -177,6 +206,7 @@ export default function Main({
         match === undefined ||
         board === undefined ||
         matchContracts === undefined ||
+        seededOrderContracts === undefined ||
         teams === undefined ||
         submissions === undefined
     ) {
@@ -193,6 +223,7 @@ export default function Main({
                         <TeamsList matchId={match._id} teams={teams} />
                         <SubmissionSection
                             submissions={focusedSubmissions}
+                            contractPositions={contractPositionMap}
                             teams={teams}
                             focusedContractLocation={focusedContract?.location}
                             focusedContractPosition={IndexToPositionString(
@@ -207,7 +238,7 @@ export default function Main({
                     <BingoBoard
                         size={board.boardSize === "4x4" ? 4 : 5}
                         seed={board.seed}
-                        contracts={matchContracts}
+                        contracts={seededOrderContracts}
                         teams={teams}
                         submissions={submissions}
                         focusedContractIndex={focusedContractIndex}

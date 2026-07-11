@@ -1,11 +1,8 @@
 import { FormatContractLocation } from "@/lib/FormattingUtils";
 import { Doc, Id } from "db/_generated/dataModel";
-import { useMemo } from "react";
-import Rand from "rand-seed";
 
 export default function BingoBoard({
     size,
-    seed,
     contracts,
     teams,
     submissions,
@@ -20,18 +17,6 @@ export default function BingoBoard({
     focusedContractIndex: number;
     UpdateFocusedContractIndex: (newIndex: number) => void;
 }) {
-    const seededOrderContracts = useMemo(() => {
-        const rand = new Rand(seed);
-        const orderedContracts: Doc<"contract">[] = [...contracts];
-        for (let i = contracts.length - 1; i >= 0; i--) {
-            const j = Math.floor(rand.next() * i);
-            const tempContract = orderedContracts[j];
-            orderedContracts[j] = orderedContracts[i];
-            orderedContracts[i] = tempContract;
-        }
-        return orderedContracts;
-    }, [seed, contracts]);
-
     function GetTopSubmission(contractId: Id<"contract">) {
         let topSubmissionIndex = -1;
         for (let i = 0; i < submissions.length; i++) {
@@ -61,7 +46,7 @@ export default function BingoBoard({
 
     const bingoSquares = [];
     for (let i = 0; i < size ** 2; i++) {
-        const contract = seededOrderContracts[i];
+        const contract = contracts[i];
         if (contract) {
             const topSubmission = GetTopSubmission(contract._id);
             const topTeamColor =
