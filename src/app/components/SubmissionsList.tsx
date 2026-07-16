@@ -22,12 +22,6 @@ export default function SubmissionsList({
     return (
         <ol className="grid gap-1 bg-slate-600 p-1 border-2 border-slate-500 max-h-96 overflow-y-scroll">
             {submissions.map((submission) => {
-                // const submissionDateString = new Date(
-                //     submission.timestamp,
-                // ).toLocaleTimeString("en-US", {
-                //     timeZone: "America/Los_Angeles",
-                // });
-
                 return (
                     <li
                         key={submission._id}
@@ -57,10 +51,6 @@ export default function SubmissionsList({
                                             <span className="font-bold">
                                                 {submission.playerUsername}
                                             </span>
-                                            {/*<span>{" at "}</span>
-                                            <span className="font-bold">
-                                                {submissionDateString}
-                                            </span>*/}
                                         </p>
                                         <p>
                                             <span>{"Score: "}</span>
