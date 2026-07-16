@@ -51,21 +51,21 @@ export default function SubmissionsList({
                                             <span className="font-bold">
                                                 {submission.playerUsername}
                                             </span>
-                                        </p>
-                                        <p>
-                                            <span>{"Score: "}</span>
-                                            {submission.score}
                                             {contractPositions !==
                                                 undefined && (
                                                 <>
-                                                    <span>{" - "}</span>
-                                                    <span>
+                                                    <span>{" at "}</span>
+                                                    <span className="font-bold">
                                                         {contractPositions.get(
                                                             submission.contractId,
                                                         )}
                                                     </span>
                                                 </>
                                             )}
+                                        </p>
+                                        <p>
+                                            <span>{"Score: "}</span>
+                                            {submission.score}
                                         </p>
                                     </div>
                                 </div>
