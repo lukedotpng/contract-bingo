@@ -47,16 +47,14 @@ export default function Main({ matchId }: { matchId: Id<"match"> }) {
         setFocusedContractIndex(newIndex);
     }
 
-    const focusedContract = useMemo(() => {
+    const seededOrderContracts = useMemo(() => {
         if (
-            focusedContractIndex === -1 ||
             board === undefined ||
             board === ResponseStatus.NOT_FOUND ||
             matchContracts === undefined
         ) {
             return undefined;
         }
-
         const rand = new Rand(board.seed);
         const orderedContracts: Doc<"contract">[] = [...matchContracts];
         for (let i = matchContracts.length - 1; i >= 0; i--) {
@@ -65,9 +63,39 @@ export default function Main({ matchId }: { matchId: Id<"match"> }) {
             orderedContracts[j] = orderedContracts[i];
             orderedContracts[i] = tempContract;
         }
+        return orderedContracts;
+    }, [board, matchContracts]);
 
-        return orderedContracts[focusedContractIndex];
-    }, [focusedContractIndex, board, matchContracts]);
+    const contractPositionMap = useMemo(() => {
+        const contractPositionMap = new Map<string, string>();
+        if (
+            seededOrderContracts === undefined ||
+            board === undefined ||
+            board === ResponseStatus.NOT_FOUND
+        ) {
+            return contractPositionMap;
+        }
+
+        for (let i = 0; i < Math.min(25, seededOrderContracts.length); i++) {
+            contractPositionMap.set(
+                seededOrderContracts[i]._id,
+                IndexToPositionString(i, board.boardSize === "4x4" ? 4 : 5),
+            );
+        }
+
+        return contractPositionMap;
+    }, [seededOrderContracts, board]);
+
+    const focusedContract = useMemo(() => {
+        if (
+            focusedContractIndex === -1 ||
+            seededOrderContracts === undefined
+        ) {
+            return undefined;
+        }
+
+        return seededOrderContracts[focusedContractIndex];
+    }, [focusedContractIndex, seededOrderContracts]);
 
     // Filter submissions to focused contract, show all if no contract focused
     const focusedSubmissions = useMemo(() => {
@@ -119,8 +147,9 @@ export default function Main({ matchId }: { matchId: Id<"match"> }) {
                 UpdateFocusedContractIndex={UpdateFocusedContractIndex}
             />
             <SubmissionsList
-                submissions={focusedSubmissions}
                 teams={teams}
+                submissions={focusedSubmissions}
+                contractPositions={contractPositionMap}
                 focusedContractLocation={focusedContract?.location}
                 focusedContractPosition={IndexToPositionString(
                     focusedContractIndex,

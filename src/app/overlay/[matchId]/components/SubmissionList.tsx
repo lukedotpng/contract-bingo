@@ -8,11 +8,13 @@ import { Doc } from "db/_generated/dataModel";
 export default function SubmissionsList({
     teams,
     submissions,
+    contractPositions,
     focusedContractLocation,
     focusedContractPosition,
 }: {
     teams: Doc<"team">[];
-    submissions: Doc<"scoreSubmission">[];
+        submissions: Doc<"scoreSubmission">[];
+    contractPositions?: Map<string, string>;
     focusedContractLocation: ContractLocation | undefined;
     focusedContractPosition: string | undefined;
 }) {
@@ -40,7 +42,7 @@ export default function SubmissionsList({
                                     }}
                                 ></div>
                                 <div className="grid grid-cols-[1fr_auto] items-center p-2 text-3xl">
-                                    <div className="group-data-[rejected=true]:line-through decoration-2 grid grid-cols-2">
+                                    <div className="group-data-[rejected=true]:line-through decoration-2 grid grid-cols-[1fr_1fr_auto]">
                                         <p>
                                             <span className="font-bold tabular-nums">
                                                 {ScoreToTimeString(
@@ -55,6 +57,15 @@ export default function SubmissionsList({
                                         <p className="font-bold">
                                             <span>{"Score: "}</span>
                                             {submission.score}
+                                        </p>
+                                        <p>
+                                            {contractPositions !== undefined && (
+                                                    <span className="font-bold">
+                                                        {contractPositions.get(
+                                                            submission.contractId,
+                                                        )}
+                                                    </span>
+                                            )}
                                         </p>
                                     </div>
                                 </div>

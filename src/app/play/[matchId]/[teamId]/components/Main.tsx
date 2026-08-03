@@ -1,7 +1,7 @@
 "use client";
 
 import { api } from "@/../convex/_generated/api";
-import { Id } from "@/../convex/_generated/dataModel";
+import { Doc, Id } from "@/../convex/_generated/dataModel";
 import { ResponseStatus } from "@/lib/globals";
 import { useMutation, useQuery } from "convex/react";
 import BingoBoard from "@/app/components/BingoBoard";
@@ -9,9 +9,10 @@ import { useLocalState } from "@/lib/useLocalState";
 import PlayerJoinDialog from "./PlayerJoinDialog";
 import BlankBingoBoard from "./BlankBingoBoard";
 import PlayersList from "./PlayersList";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import ContractInfo from "./ContractInfo";
 import MatchStatusInfo from "./MatchStatusInfo";
+import Rand from "rand-seed";
 
 export default function Main({
     matchId,
@@ -87,6 +88,25 @@ export default function Main({
         });
     }
 
+    const seededOrderContracts = useMemo(() => {
+        if (
+            board === undefined ||
+            board === ResponseStatus.NOT_FOUND ||
+            matchContracts === undefined
+        ) {
+            return undefined;
+        }
+        const rand = new Rand(board.seed);
+        const orderedContracts: Doc<"contract">[] = [...matchContracts];
+        for (let i = matchContracts.length - 1; i >= 0; i--) {
+            const j = Math.floor(rand.next() * i);
+            const tempContract = orderedContracts[j];
+            orderedContracts[j] = orderedContracts[i];
+            orderedContracts[i] = tempContract;
+        }
+        return orderedContracts;
+    }, [board, matchContracts]);
+
     const [focusedContractIndex, setFocusedContractIndex] = useState(-1);
     function UpdateFocusedContractIndex(newIndex: number) {
         if (newIndex === focusedContractIndex) {
@@ -136,6 +156,7 @@ export default function Main({
     if (
         match === undefined ||
         matchContracts === undefined ||
+        seededOrderContracts === undefined ||
         team === undefined ||
         board === undefined ||
         submissions === undefined ||
@@ -193,7 +214,7 @@ export default function Main({
                         <BingoBoard
                             size={board.boardSize === "4x4" ? 4 : 5}
                             seed={board.seed}
-                            contracts={matchContracts}
+                            contracts={seededOrderContracts}
                             teams={allTeams}
                             submissions={submissions}
                             focusedContractIndex={focusedContractIndex}

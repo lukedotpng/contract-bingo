@@ -3,12 +3,14 @@ import { Doc, Id } from "db/_generated/dataModel";
 
 export default function SubmissionsList({
     submissions,
+    contractPositions,
     teams,
     isAdmin,
     teamId,
     ToggleStatus,
 }: {
     submissions: Doc<"scoreSubmission">[];
+    contractPositions?: Map<string, string>;
     teams: Doc<"team">[];
     isAdmin: boolean;
     teamId?: Id<"team">;
@@ -37,22 +39,35 @@ export default function SubmissionsList({
                                 }}
                             ></div>
                             <div className="grid grid-cols-[1fr_auto] items-center p-2">
-                                <div className=" group-data-[rejected=true]:line-through decoration-2">
-                                    <p>
-                                        <span className="font-bold">
-                                            {ScoreToTimeString(
-                                                submission.score,
+                                <div className="group-data-[rejected=true]:line-through decoration-2">
+                                    <div>
+                                        <p>
+                                            <span className="font-bold">
+                                                {ScoreToTimeString(
+                                                    submission.score,
+                                                )}
+                                            </span>
+                                            <span>{" by "}</span>
+                                            <span className="font-bold">
+                                                {submission.playerUsername}
+                                            </span>
+                                            {contractPositions !==
+                                                undefined && (
+                                                <>
+                                                    <span>{" at "}</span>
+                                                    <span className="font-bold">
+                                                        {contractPositions.get(
+                                                            submission.contractId,
+                                                        )}
+                                                    </span>
+                                                </>
                                             )}
-                                        </span>
-                                        <span>{" by "}</span>
-                                        <span className="font-bold">
-                                            {submission.playerUsername}
-                                        </span>
-                                    </p>
-                                    <p>
-                                        <span>{"Score: "}</span>
-                                        {submission.score}
-                                    </p>
+                                        </p>
+                                        <p>
+                                            <span>{"Score: "}</span>
+                                            {submission.score}
+                                        </p>
+                                    </div>
                                 </div>
                                 {(isAdmin ||
                                     (teamId === submission.teamId &&

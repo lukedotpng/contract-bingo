@@ -7,11 +7,13 @@ import { Doc, Id } from "db/_generated/dataModel";
 export default function SubmissionSection({
     teams,
     submissions,
+    contractPositions,
     focusedContractLocation,
     focusedContractPosition,
 }: {
     teams: Doc<"team">[];
     submissions: Doc<"scoreSubmission">[];
+    contractPositions: Map<string, string>;
     focusedContractLocation: ContractLocation | undefined;
     focusedContractPosition: string | undefined;
 }) {
@@ -43,6 +45,7 @@ export default function SubmissionSection({
             </p>
             <SubmissionsList
                 submissions={submissions}
+                contractPositions={contractPositions}
                 teams={teams}
                 isAdmin
                 ToggleStatus={ToggleStatus}
