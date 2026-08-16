@@ -17,22 +17,53 @@ export default function MatchTimeManagement({
         api.match.updateMatchResponseStatus,
     );
 
-    const [startTimeOffset, setStartTimeOffset] = useState(-1);
+    const [startTimeMinutesInput, setStartTimeMinutesInput] = useState<
+        number | ""
+    >(5);
+    const [startTimeSecondsInput, setStartTimeSecondsInput] = useState<
+        number | ""
+    >("");
+
     function UpdateStartTime() {
-        if (startTimeOffset === -1) {
+        if (
+            (startTimeMinutesInput === "" && startTimeSecondsInput === "") ||
+            (startTimeMinutesInput === 0 && startTimeSecondsInput === 0)
+        ) {
             startTimeMutation({ startTime: -1, matchId: match._id });
             matchStatusMutation({ status: "pending", matchId: match._id });
             return;
         }
 
-        const newStartTime = Date.now() + startTimeOffset * 60 * 1000;
+        let totalSeconds = 0;
+        if (startTimeMinutesInput !== "") {
+            totalSeconds += startTimeMinutesInput * 60;
+        }
+        if (startTimeSecondsInput !== "") {
+            totalSeconds += startTimeSecondsInput;
+        }
+
+        const newStartTime = Date.now() + totalSeconds * 1000;
         startTimeMutation({ startTime: newStartTime, matchId: match._id });
         matchStatusMutation({ status: "scheduled", matchId: match._id });
     }
 
-    function UpdateGracePeriodLength(newGracePeriodLength: number) {
+    function CancelMatchCountdown() {
+        startTimeMutation({ startTime: -1, matchId: match._id });
+        matchStatusMutation({ status: "pending", matchId: match._id });
+    }
+
+    const [graceMinutesInput, setGraceMinutesInput] = useState<number | "">(
+        match.gracePeriodLength ?? 10,
+    );
+
+    function UpdateGracePeriodLength(updatedLength: number | "") {
+        const updatedGracePeriodLength =
+            updatedLength === "" ? 0 : updatedLength;
+
+        setGraceMinutesInput(updatedLength);
+
         gracePeriodLengthMutation({
-            gracePeriodLength: newGracePeriodLength,
+            gracePeriodLength: updatedGracePeriodLength,
             matchId: match._id,
         });
     }
@@ -43,6 +74,19 @@ export default function MatchTimeManagement({
 
     const [timeFromStart, setTimeFromStart] = useState<number>();
     const countdownRef = useRef<NodeJS.Timeout>(undefined);
+
+    function HandleTimeInput(e: React.InputEvent<HTMLInputElement>) {
+        if (e.currentTarget.value === "") {
+            return "";
+        }
+
+        const inputAsInt = parseInt(e.currentTarget.value);
+        if (isNaN(inputAsInt) || inputAsInt > 59 || inputAsInt < 0) {
+            return -1;
+        }
+
+        return inputAsInt;
+    }
 
     useEffect(() => {
         if (match.startTime === -1) {
@@ -80,26 +124,36 @@ export default function MatchTimeManagement({
                         {timeFromStart !== undefined &&
                             match.startTime !== -1 && (
                                 <>
-                                    <p
-                                        data-matchactive={
-                                            match.status === "active"
-                                        }
-                                        className="text-2xl data-[matchactive=true]:font-bold data-[matchactive=true]:uppercase"
-                                    >
-                                        {match.status === "active"
-                                            ? "Match started: "
-                                            : "Match starts in: "}
-                                        <span
+                                    <div className="flex flex-wrap justify-between">
+                                        <p
                                             data-matchactive={
                                                 match.status === "active"
                                             }
-                                            className="data-[matchactive=true]:before:content-['+']"
+                                            className="text-2xl data-[matchactive=true]:font-bold data-[matchactive=true]:uppercase"
                                         >
-                                            <TimeString
-                                                ms={Math.abs(timeFromStart)}
-                                            />
-                                        </span>
-                                    </p>
+                                            {match.status === "active"
+                                                ? "Match started: "
+                                                : "Match starts in: "}
+                                            <span
+                                                data-matchactive={
+                                                    match.status === "active"
+                                                }
+                                                className="data-[matchactive=true]:before:content-['+']"
+                                            >
+                                                <TimeString
+                                                    ms={Math.abs(timeFromStart)}
+                                                />
+                                            </span>
+                                        </p>
+                                        {match.status !== "active" && (
+                                            <button
+                                                className="px-2 py-1 bg-red-500 hover:underline"
+                                                onClick={CancelMatchCountdown}
+                                            >
+                                                {"Cancel Countdown"}
+                                            </button>
+                                        )}
+                                    </div>
                                     {timeFromStart < 0 &&
                                         Math.abs(timeFromStart) <
                                             match.gracePeriodLength *
@@ -154,64 +208,76 @@ export default function MatchTimeManagement({
                     </div>
                     <div className="grid grid-cols-[1fr_auto] items-center bg-slate-700 px-2 py-2">
                         <div className="grid grid-cols-2 gap-2 sm:max-w-96">
-                            <div className="flex flex-col gap-1">
+                            <div className="flex flex-col gap-1 border-2 p-1 border-slate-600">
                                 <label
                                     className="mr-[0.5ch] font-bold"
                                     htmlFor="match-start-delay"
                                 >
                                     {"Start Match In:"}
                                 </label>
-                                <select
-                                    name="match-start-delay"
-                                    defaultValue={-1}
-                                    onChange={(e) => {
-                                        const selectValueInt = parseFloat(
-                                            e.currentTarget.value,
-                                        );
-                                        if (isNaN(selectValueInt)) {
-                                            return;
-                                        }
-                                        setStartTimeOffset(selectValueInt);
-                                    }}
-                                    className="px-1 border-2 border-slate-600 peer"
-                                >
-                                    <option
-                                        value="-1"
-                                        disabled
-                                        className="bg-slate-500"
-                                    >
-                                        -- Select Start --
-                                    </option>
-                                    <option value="-1" className="bg-slate-500">
-                                        Standby
-                                    </option>
-                                    <option value="5" className="bg-slate-500">
-                                        5 minutes
-                                    </option>
-                                    <option value="10" className="bg-slate-500">
-                                        10 minutes
-                                    </option>
-                                    <option value="15" className="bg-slate-500">
-                                        15 minutes
-                                    </option>
-                                    <option value="30" className="bg-slate-500">
-                                        30 minutes
-                                    </option>
-                                    <option value="45" className="bg-slate-500">
-                                        45 minutes
-                                    </option>
-                                    <option value="60" className="bg-slate-500">
-                                        60 minutes
-                                    </option>
-                                </select>
+                                <div className="flex gap-2">
+                                    <div className="inline-block">
+                                        <input
+                                            type="text"
+                                            className="inline w-[3ch] bg-slate-50 text-black text-center border-2 border-slate-600 focus:outline-1 outline-slate-50 focus:outline-double disabled:text-slate-400 disabled:cursor-not-allowed"
+                                            value={startTimeMinutesInput}
+                                            placeholder="00"
+                                            disabled={match.status === "active"}
+                                            onInput={(e) => {
+                                                const updatedValue =
+                                                    HandleTimeInput(e);
+
+                                                if (updatedValue === -1) {
+                                                    return;
+                                                }
+
+                                                setStartTimeMinutesInput(
+                                                    updatedValue,
+                                                );
+                                            }}
+                                        />
+                                        <span className="ml-0.5 h-lh">
+                                            {"m"}
+                                        </span>
+                                    </div>
+                                    <div className="inline-block items-end">
+                                        <input
+                                            type="text"
+                                            className="inline w-[3ch] bg-slate-50 text-black text-center border-2 border-slate-600 focus:outline-1 outline-slate-50 focus:outline-double disabled:text-slate-400 disabled:cursor-not-allowed"
+                                            value={startTimeSecondsInput}
+                                            placeholder="00"
+                                            disabled={match.status === "active"}
+                                            onInput={(e) => {
+                                                const updatedValue =
+                                                    HandleTimeInput(e);
+
+                                                if (updatedValue === -1) {
+                                                    return;
+                                                }
+
+                                                setStartTimeSecondsInput(
+                                                    updatedValue,
+                                                );
+                                            }}
+                                        />
+                                        <span className="ml-0.5 h-lh">
+                                            {"s"}
+                                        </span>
+                                    </div>
+                                </div>
                                 <button
-                                    className="mt-1 py-2 bg-slate-600 hover:underline"
+                                    className="mt-1 py-2 bg-slate-600 not-disabled:hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                                    disabled={
+                                        (startTimeMinutesInput === "" &&
+                                            startTimeSecondsInput === "") ||
+                                        match.status === "active"
+                                    }
                                     onClick={UpdateStartTime}
                                 >
-                                    {"Update Start"}
+                                    {"Start Countdown"}
                                 </button>
                             </div>
-                            <div className="flex flex-col gap-1">
+                            <div className="flex flex-col gap-1 border-2 p-1 border-slate-600">
                                 <label
                                     data-matchstarted={
                                         match.status === "active"
@@ -221,43 +287,28 @@ export default function MatchTimeManagement({
                                 >
                                     {"Set Grace Period:"}
                                 </label>
-                                <select
-                                    name="grace-period-length"
-                                    value={match.gracePeriodLength}
-                                    onChange={(e) => {
-                                        const selectValueInt = parseInt(
-                                            e.currentTarget.value,
-                                        );
-                                        if (isNaN(selectValueInt)) {
-                                            return;
-                                        }
-                                        UpdateGracePeriodLength(selectValueInt);
-                                    }}
-                                    data-matchstarted={
-                                        match.status === "active"
-                                    }
-                                    disabled={match.status === "active"}
-                                    className="px-1 border-2 border-slate-600 disabled:text-slate-600"
-                                >
-                                    <option value="5" className="bg-slate-500">
-                                        5 minutes
-                                    </option>
-                                    <option value="10" className="bg-slate-500">
-                                        10 minutes
-                                    </option>
-                                    <option value="15" className="bg-slate-500">
-                                        15 minutes
-                                    </option>
-                                    <option value="30" className="bg-slate-500">
-                                        30 minutes
-                                    </option>
-                                    <option value="45" className="bg-slate-500">
-                                        45 minutes
-                                    </option>
-                                    <option value="60" className="bg-slate-500">
-                                        60 minutes
-                                    </option>
-                                </select>
+                                <div className="inline-block">
+                                    <input
+                                        type="text"
+                                        className="inline w-[3ch] bg-slate-50 text-black text-center border-2 border-slate-600 focus:outline-1 outline-slate-50 focus:outline-double disabled:text-slate-400 disabled:cursor-not-allowed"
+                                        value={graceMinutesInput}
+                                        placeholder="00"
+                                        disabled={match.status === "active"}
+                                        onInput={(e) => {
+                                            const updatedValue =
+                                                HandleTimeInput(e);
+
+                                            if (updatedValue === -1) {
+                                                return;
+                                            }
+
+                                            UpdateGracePeriodLength(
+                                                updatedValue,
+                                            );
+                                        }}
+                                    />
+                                    <span className="ml-0.5 h-lh">{"m"}</span>
+                                </div>
                             </div>
                         </div>
                         {match.status === "active" && (
